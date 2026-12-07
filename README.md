@@ -37,4 +37,4 @@ SENA, Análisis y desarrollo de software, evidencia GA8-220501096-AA1-EV02 (Mód
 `admin` / `admin123`
 
 ## Configuración de base de datos
-En `backend/` el archivo `hibernate.cfg.xml` trae el marcador `connection.password`. Reemplázalo por la contraseña de tu MySQL local. No la subas al repositorio.
+En `backend/` el archivo `hibernate.cfg.xml` trae el marcador `connection.password`. Reemplázalo por la contraseña de tu MySQL local. 
