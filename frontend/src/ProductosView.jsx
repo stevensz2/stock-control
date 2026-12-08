@@ -1,15 +1,29 @@
 import { useEffect, useState } from 'react'
 import { listarProductos, crearProducto, editarProducto, eliminarProducto } from './api.js'
+import VentasReportes from './VentasReportes.jsx'
 
 const VACIO = { nombre: '', descripcion: '', precio: '', cantidad: '' }
+const STOCK_BAJO = 10
 const idDe = (p) => p.id ?? p.idProducto ?? p.id_producto
 const moneda = (n) => Number(n).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
+
+const estiloResumen = { display: 'flex', gap: '16px', flexWrap: 'wrap', margin: '0 0 20px' }
+const estiloDato = {
+  flex: '1 1 180px',
+  background: '#fff',
+  border: '1px solid #dde5e2',
+  borderRadius: '12px',
+  padding: '16px 20px',
+}
+const estiloNumero = { fontSize: '1.6rem', fontWeight: 700, margin: 0 }
+const estiloEtiqueta = { margin: 0, color: '#5b6b66', fontSize: '0.9rem' }
 
 export default function ProductosView() {
   const [productos, setProductos] = useState([])
   const [form, setForm] = useState(VACIO)
   const [editandoId, setEditandoId] = useState(null)
   const [aviso, setAviso] = useState(null)
+  const [busqueda, setBusqueda] = useState('')
 
   async function cargar() {
     try {
@@ -71,8 +85,32 @@ export default function ProductosView() {
     }
   }
 
+  const texto = busqueda.trim().toLowerCase()
+  const filtrados = productos.filter(
+    (p) =>
+      (p.nombre ?? '').toLowerCase().includes(texto) ||
+      (p.descripcion ?? '').toLowerCase().includes(texto)
+  )
+  const valorTotal = productos.reduce((s, p) => s + Number(p.precio) * Number(p.cantidad), 0)
+  const pocoStock = productos.filter((p) => Number(p.cantidad) < STOCK_BAJO).length
+
   return (
     <>
+      <div style={estiloResumen}>
+        <div style={estiloDato}>
+          <p style={estiloNumero}>{productos.length}</p>
+          <p style={estiloEtiqueta}>Productos registrados</p>
+        </div>
+        <div style={estiloDato}>
+          <p style={estiloNumero}>{moneda(valorTotal)}</p>
+          <p style={estiloEtiqueta}>Valor del inventario</p>
+        </div>
+        <div style={estiloDato}>
+          <p style={{ ...estiloNumero, color: pocoStock > 0 ? '#b3261e' : 'inherit' }}>{pocoStock}</p>
+          <p style={estiloEtiqueta}>Con stock bajo (menos de {STOCK_BAJO})</p>
+        </div>
+      </div>
+
       <section className="tarjeta">
         <h2>{editandoId === null ? 'Nuevo producto' : `Editar producto ${editandoId}`}</h2>
         <form className="rejilla" onSubmit={guardar}>
@@ -106,8 +144,17 @@ export default function ProductosView() {
 
       <section className="tarjeta">
         <h2>Productos</h2>
+        <input
+          type="search"
+          placeholder="Buscar por nombre o descripción..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          style={{ width: '100%', marginBottom: '16px', padding: '10px 12px', boxSizing: 'border-box' }}
+        />
         {productos.length === 0 ? (
           <p className="vacio">Aún no hay productos. Agrega el primero con el formulario.</p>
+        ) : filtrados.length === 0 ? (
+          <p className="vacio">Ningún producto coincide con "{busqueda}".</p>
         ) : (
           <div className="tabla-scroll">
             <table>
@@ -122,28 +169,34 @@ export default function ProductosView() {
                 </tr>
               </thead>
               <tbody>
-                {productos.map((p) => (
-                  <tr key={idDe(p)}>
-                    <td>{idDe(p)}</td>
-                    <td>{p.nombre}</td>
-                    <td>{p.descripcion}</td>
-                    <td className="num">{moneda(p.precio)}</td>
-                    <td className="num">{p.cantidad}</td>
-                    <td className="fila-acciones">
-                      <button className="btn btn-claro" onClick={() => empezarEdicion(p)}>
-                        Editar
-                      </button>
-                      <button className="btn btn-peligro" onClick={() => borrar(p)}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filtrados.map((p) => {
+                  const bajo = Number(p.cantidad) < STOCK_BAJO
+                  return (
+                    <tr key={idDe(p)} style={bajo ? { background: '#fdecea' } : undefined}>
+                      <td>{idDe(p)}</td>
+                      <td>{p.nombre}</td>
+                      <td>{p.descripcion}</td>
+                      <td className="num">{moneda(p.precio)}</td>
+                      <td className="num" style={bajo ? { color: '#b3261e', fontWeight: 700 } : undefined}>
+                        {p.cantidad}
+                        {bajo ? ' ⚠' : ''}
+                      </td>
+                      <td className="fila-acciones">
+                        <button className="btn btn-claro" onClick={() => empezarEdicion(p)}>
+                          Editar
+                        </button>
+                        <button className="btn btn-peligro" onClick={() => borrar(p)}>
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
-      </section>
+      </section><VentasReportes productos={productos} onVenta={cargar} />
     </>
   )
 }
